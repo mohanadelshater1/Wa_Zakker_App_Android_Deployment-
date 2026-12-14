@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl">
+
+    <ImageView
+        android:id="@+id/widget_backplane"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="8dp">
+
+    <TextView
+        android:id="@+id/widget_1x1_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="صلاتي"
+        android:textColor="#38BDF8"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:gravity="center" />
+
+    <TextView
+        android:id="@+id/widget_1x1_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="العصر"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:layout_marginTop="2dp"
+        android:textStyle="bold"
+        android:gravity="center" />
+
+    <TextView
+        android:id="@+id/widget_1x1_countdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="01:24"
+        android:textColor="#94A3B8"
+        android:textSize="11sp"
+        android:layout_marginTop="2dp"
+        android:textStyle="bold"
+        android:gravity="center" />
+    </LinearLayout>
+</FrameLayout>

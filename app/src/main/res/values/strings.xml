@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Wa Zakker - وذكّر</string>
+    <string name="widget_3x2_label">صلاتي 3x2 المواقيت</string>
+    <string name="widget_5x1_schedule_label">صلاتي 5x1 المواقيت</string>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_list_item_root"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:layoutDirection="rtl"
+    android:paddingTop="1.5dp"
+    android:paddingBottom="1.5dp">
+
+    <ImageView
+        android:id="@+id/widget_list_item_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_row_active_bg"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/widget_list_item_dot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textColor="#38BDF8"
+            android:textSize="7sp"
+            android:layout_marginEnd="6dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_list_item_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="العصر"
+            android:textColor="#E2E8F0"
+            android:textSize="11.5sp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical" />
+
+        <TextView
+            android:id="@+id/widget_list_item_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="3:30 م"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:singleLine="true" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,629 @@
+Found matches: 21
+
+Match 0: بِسْمِ [h:1[ٱ]للَّهِ [h:2[ٱ][l[ل]رَّحْمَ[n[ـٰ]نِ [h:3[ٱ][l[ل]رَّح[p[ِي]مِ
+Char: 'ب' | CodePoint: \u0628
+Char: 'ِ' | CodePoint: \u0650
+Char: 'س' | CodePoint: \u0633
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '1' | CodePoint: \u0031
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ل' | CodePoint: \u0644
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ه' | CodePoint: \u0647
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '2' | CodePoint: \u0032
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ر' | CodePoint: \u0631
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ح' | CodePoint: \u062D
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'َ' | CodePoint: \u064E
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'ـ' | CodePoint: \u0640
+Char: 'ٰ' | CodePoint: \u0670
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '3' | CodePoint: \u0033
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ر' | CodePoint: \u0631
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ح' | CodePoint: \u062D
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'م' | CodePoint: \u0645
+Char: 'ِ' | CodePoint: \u0650
+
+Match 1: ٱلْحَمْدُ لِلَّهِ رَبِّ [h:4[ٱ]لْعَ[n[ـٰ]لَم[p[ِي]نَ
+Char: 'ٱ' | CodePoint: \u0671
+Char: 'ل' | CodePoint: \u0644
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ح' | CodePoint: \u062D
+Char: 'َ' | CodePoint: \u064E
+Char: 'م' | CodePoint: \u0645
+Char: 'ْ' | CodePoint: \u0652
+Char: 'د' | CodePoint: \u062F
+Char: 'ُ' | CodePoint: \u064F
+Char: ' ' | CodePoint: \u0020
+Char: 'ل' | CodePoint: \u0644
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ل' | CodePoint: \u0644
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ه' | CodePoint: \u0647
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: 'ر' | CodePoint: \u0631
+Char: 'َ' | CodePoint: \u064E
+Char: 'ب' | CodePoint: \u0628
+Char: 'ّ' | CodePoint: \u0651
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '4' | CodePoint: \u0034
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ع' | CodePoint: \u0639
+Char: 'َ' | CodePoint: \u064E
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'ـ' | CodePoint: \u0640
+Char: 'ٰ' | CodePoint: \u0670
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'َ' | CodePoint: \u064E
+Char: 'م' | CodePoint: \u0645
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+
+Match 2: ٱ[l[ل]رَّحْمَ[n[ـٰ]نِ [h:3[ٱ][l[ل]رَّح[p[ِي]مِ
+Char: 'ٱ' | CodePoint: \u0671
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ر' | CodePoint: \u0631
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ح' | CodePoint: \u062D
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'َ' | CodePoint: \u064E
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'ـ' | CodePoint: \u0640
+Char: 'ٰ' | CodePoint: \u0670
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '3' | CodePoint: \u0033
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ر' | CodePoint: \u0631
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ح' | CodePoint: \u062D
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'م' | CodePoint: \u0645
+Char: 'ِ' | CodePoint: \u0650
+
+Match 3: مَ[n[ـٰ]لِكِ يَوْمِ [h:5[ٱ][l[ل]دّ[p[ِي]نِ
+Char: 'م' | CodePoint: \u0645
+Char: 'َ' | CodePoint: \u064E
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'ـ' | CodePoint: \u0640
+Char: 'ٰ' | CodePoint: \u0670
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ك' | CodePoint: \u0643
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: 'ي' | CodePoint: \u064A
+Char: 'َ' | CodePoint: \u064E
+Char: 'و' | CodePoint: \u0648
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '5' | CodePoint: \u0035
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'د' | CodePoint: \u062F
+Char: 'ّ' | CodePoint: \u0651
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'ِ' | CodePoint: \u0650
+
+Match 4: إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَع[p[ِي]نُ
+Char: 'إ' | CodePoint: \u0625
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ا' | CodePoint: \u0627
+Char: 'ك' | CodePoint: \u0643
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+Char: 'ع' | CodePoint: \u0639
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ب' | CodePoint: \u0628
+Char: 'ُ' | CodePoint: \u064F
+Char: 'د' | CodePoint: \u062F
+Char: 'ُ' | CodePoint: \u064F
+Char: ' ' | CodePoint: \u0020
+Char: 'و' | CodePoint: \u0648
+Char: 'َ' | CodePoint: \u064E
+Char: 'إ' | CodePoint: \u0625
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ا' | CodePoint: \u0627
+Char: 'ك' | CodePoint: \u0643
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+Char: 'س' | CodePoint: \u0633
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ت' | CodePoint: \u062A
+Char: 'َ' | CodePoint: \u064E
+Char: 'ع' | CodePoint: \u0639
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'ُ' | CodePoint: \u064F
+
+Match 5: ٱهْدِنَا [h:6[ٱ][l[ل]صِّر[n[َٲ]طَ [h:7[ٱ]لْمُسْتَق[p[ِي]مَ
+Char: 'ٱ' | CodePoint: \u0671
+Char: 'ه' | CodePoint: \u0647
+Char: 'ْ' | CodePoint: \u0652
+Char: 'د' | CodePoint: \u062F
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+Char: 'ا' | CodePoint: \u0627
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '6' | CodePoint: \u0036
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ص' | CodePoint: \u0635
+Char: 'ّ' | CodePoint: \u0651
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ر' | CodePoint: \u0631
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'َ' | CodePoint: \u064E
+Char: 'ٲ' | CodePoint: \u0672
+Char: ']' | CodePoint: \u005D
+Char: 'ط' | CodePoint: \u0637
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '7' | CodePoint: \u0037
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'ُ' | CodePoint: \u064F
+Char: 'س' | CodePoint: \u0633
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ت' | CodePoint: \u062A
+Char: 'َ' | CodePoint: \u064E
+Char: 'ق' | CodePoint: \u0642
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'م' | CodePoint: \u0645
+Char: 'َ' | CodePoint: \u064E
+
+Match 6: صِر[n[َٲ]طَ [h:8[ٱ]لَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ [h:9[ٱ]لْمَغْضُوبِ عَلَيْهِمْ وَلَا [h:10[ٱ][l[ل]ضّ[m[َا]ٓلّ[p[ِي]نَ
+Char: 'ص' | CodePoint: \u0635
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ر' | CodePoint: \u0631
+Char: '[' | CodePoint: \u005B
+Char: 'n' | CodePoint: \u006E
+Char: '[' | CodePoint: \u005B
+Char: 'َ' | CodePoint: \u064E
+Char: 'ٲ' | CodePoint: \u0672
+Char: ']' | CodePoint: \u005D
+Char: 'ط' | CodePoint: \u0637
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '8' | CodePoint: \u0038
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ّ' | CodePoint: \u0651
+Char: 'َ' | CodePoint: \u064E
+Char: 'ذ' | CodePoint: \u0630
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: 'أ' | CodePoint: \u0623
+Char: 'َ' | CodePoint: \u064E
+Char: 'ن' | CodePoint: \u0646
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ع' | CodePoint: \u0639
+Char: 'َ' | CodePoint: \u064E
+Char: 'م' | CodePoint: \u0645
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ت' | CodePoint: \u062A
+Char: 'َ' | CodePoint: \u064E
+Char: ' ' | CodePoint: \u0020
+Char: 'ع' | CodePoint: \u0639
+Char: 'َ' | CodePoint: \u064E
+Char: 'ل' | CodePoint: \u0644
+Char: 'َ' | CodePoint: \u064E
+Char: 'ي' | CodePoint: \u064A
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ه' | CodePoint: \u0647
+Char: 'ِ' | CodePoint: \u0650
+Char: 'م' | CodePoint: \u0645
+Char: 'ْ' | CodePoint: \u0652
+Char: ' ' | CodePoint: \u0020
+Char: 'غ' | CodePoint: \u063A
+Char: 'َ' | CodePoint: \u064E
+Char: 'ي' | CodePoint: \u064A
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ر' | CodePoint: \u0631
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '9' | CodePoint: \u0039
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: 'ل' | CodePoint: \u0644
+Char: 'ْ' | CodePoint: \u0652
+Char: 'م' | CodePoint: \u0645
+Char: 'َ' | CodePoint: \u064E
+Char: 'غ' | CodePoint: \u063A
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ض' | CodePoint: \u0636
+Char: 'ُ' | CodePoint: \u064F
+Char: 'و' | CodePoint: \u0648
+Char: 'ب' | CodePoint: \u0628
+Char: 'ِ' | CodePoint: \u0650
+Char: ' ' | CodePoint: \u0020
+Char: 'ع' | CodePoint: \u0639
+Char: 'َ' | CodePoint: \u064E
+Char: 'ل' | CodePoint: \u0644
+Char: 'َ' | CodePoint: \u064E
+Char: 'ي' | CodePoint: \u064A
+Char: 'ْ' | CodePoint: \u0652
+Char: 'ه' | CodePoint: \u0647
+Char: 'ِ' | CodePoint: \u0650
+Char: 'م' | CodePoint: \u0645
+Char: 'ْ' | CodePoint: \u0652
+Char: ' ' | CodePoint: \u0020
+Char: 'و' | CodePoint: \u0648
+Char: 'َ' | CodePoint: \u064E
+Char: 'ل' | CodePoint: \u0644
+Char: 'َ' | CodePoint: \u064E
+Char: 'ا' | CodePoint: \u0627
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'h' | CodePoint: \u0068
+Char: ':' | CodePoint: \u003A
+Char: '1' | CodePoint: \u0031
+Char: '0' | CodePoint: \u0030
+Char: '[' | CodePoint: \u005B
+Char: 'ٱ' | CodePoint: \u0671
+Char: ']' | CodePoint: \u005D
+Char: '[' | CodePoint: \u005B
+Char: 'l' | CodePoint: \u006C
+Char: '[' | CodePoint: \u005B
+Char: 'ل' | CodePoint: \u0644
+Char: ']' | CodePoint: \u005D
+Char: 'ض' | CodePoint: \u0636
+Char: 'ّ' | CodePoint: \u0651
+Char: '[' | CodePoint: \u005B
+Char: 'm' | CodePoint: \u006D
+Char: '[' | CodePoint: \u005B
+Char: 'َ' | CodePoint: \u064E
+Char: 'ا' | CodePoint: \u0627
+Char: ']' | CodePoint: \u005D
+Char: 'ٓ' | CodePoint: \u0653
+Char: 'ل' | CodePoint: \u0644
+Char: 'ّ' | CodePoint: \u0651
+Char: '[' | CodePoint: \u005B
+Char: 'p' | CodePoint: \u0070
+Char: '[' | CodePoint: \u005B
+Char: 'ِ' | CodePoint: \u0650
+Char: 'ي' | CodePoint: \u064A
+Char: ']' | CodePoint: \u005D
+Char: 'ن' | CodePoint: \u0646
+Char: 'َ' | CodePoint: \u064E
+
+Match 7: In the name of Allah, the Entirely Merciful, the Especially Merciful.
+Char: 'I' | CodePoint: \u0049
+Char: 'n' | CodePoint: \u006E
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'n' | CodePoint: \u006E
+Char: 'a' | CodePoint: \u0061
+Char: 'm' | CodePoint: \u006D
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'o' | CodePoint: \u006F
+Char: 'f' | CodePoint: \u0066
+Char: ' ' | CodePoint: \u0020
+Char: 'A' | CodePoint: \u0041
+Char: 'l' | CodePoint: \u006C
+Char: 'l' | CodePoint: \u006C
+Char: 'a' | CodePoint: \u0061
+Char: 'h' | CodePoint: \u0068
+Char: ',' | CodePoint: \u002C
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'E' | CodePoint: \u0045
+Char: 'n' | CodePoint: \u006E
+Char: 't' | CodePoint: \u0074
+Char: 'i' | CodePoint: \u0069
+Char: 'r' | CodePoint: \u0072
+Char: 'e' | CodePoint: \u0065
+Char: 'l' | CodePoint: \u006C
+Char: 'y' | CodePoint: \u0079
+Char: ' ' | CodePoint: \u0020
+Char: 'M' | CodePoint: \u004D
+Char: 'e' | CodePoint: \u0065
+Char: 'r' | CodePoint: \u0072
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'f' | CodePoint: \u0066
+Char: 'u' | CodePoint: \u0075
+Char: 'l' | CodePoint: \u006C
+Char: ',' | CodePoint: \u002C
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'E' | CodePoint: \u0045
+Char: 's' | CodePoint: \u0073
+Char: 'p' | CodePoint: \u0070
+Char: 'e' | CodePoint: \u0065
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'a' | CodePoint: \u0061
+Char: 'l' | CodePoint: \u006C
+Char: 'l' | CodePoint: \u006C
+Char: 'y' | CodePoint: \u0079
+Char: ' ' | CodePoint: \u0020
+Char: 'M' | CodePoint: \u004D
+Char: 'e' | CodePoint: \u0065
+Char: 'r' | CodePoint: \u0072
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'f' | CodePoint: \u0066
+Char: 'u' | CodePoint: \u0075
+Char: 'l' | CodePoint: \u006C
+Char: '.' | CodePoint: \u002E
+
+Match 8: [All] praise is [due] to Allah, Lord of the worlds -
+Char: '[' | CodePoint: \u005B
+Char: 'A' | CodePoint: \u0041
+Char: 'l' | CodePoint: \u006C
+Char: 'l' | CodePoint: \u006C
+Char: ']' | CodePoint: \u005D
+Char: ' ' | CodePoint: \u0020
+Char: 'p' | CodePoint: \u0070
+Char: 'r' | CodePoint: \u0072
+Char: 'a' | CodePoint: \u0061
+Char: 'i' | CodePoint: \u0069
+Char: 's' | CodePoint: \u0073
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'i' | CodePoint: \u0069
+Char: 's' | CodePoint: \u0073
+Char: ' ' | CodePoint: \u0020
+Char: '[' | CodePoint: \u005B
+Char: 'd' | CodePoint: \u0064
+Char: 'u' | CodePoint: \u0075
+Char: 'e' | CodePoint: \u0065
+Char: ']' | CodePoint: \u005D
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'o' | CodePoint: \u006F
+Char: ' ' | CodePoint: \u0020
+Char: 'A' | CodePoint: \u0041
+Char: 'l' | CodePoint: \u006C
+Char: 'l' | CodePoint: \u006C
+Char: 'a' | CodePoint: \u0061
+Char: 'h' | CodePoint: \u0068
+Char: ',' | CodePoint: \u002C
+Char: ' ' | CodePoint: \u0020
+Char: 'L' | CodePoint: \u004C
+Char: 'o' | CodePoint: \u006F
+Char: 'r' | CodePoint: \u0072
+Char: 'd' | CodePoint: \u0064
+Char: ' ' | CodePoint: \u0020
+Char: 'o' | CodePoint: \u006F
+Char: 'f' | CodePoint: \u0066
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'w' | CodePoint: \u0077
+Char: 'o' | CodePoint: \u006F
+Char: 'r' | CodePoint: \u0072
+Char: 'l' | CodePoint: \u006C
+Char: 'd' | CodePoint: \u0064
+Char: 's' | CodePoint: \u0073
+Char: ' ' | CodePoint: \u0020
+Char: '-' | CodePoint: \u002D
+
+Match 9: The Entirely Merciful, the Especially Merciful,
+Char: 'T' | CodePoint: \u0054
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'E' | CodePoint: \u0045
+Char: 'n' | CodePoint: \u006E
+Char: 't' | CodePoint: \u0074
+Char: 'i' | CodePoint: \u0069
+Char: 'r' | CodePoint: \u0072
+Char: 'e' | CodePoint: \u0065
+Char: 'l' | CodePoint: \u006C
+Char: 'y' | CodePoint: \u0079
+Char: ' ' | CodePoint: \u0020
+Char: 'M' | CodePoint: \u004D
+Char: 'e' | CodePoint: \u0065
+Char: 'r' | CodePoint: \u0072
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'f' | CodePoint: \u0066
+Char: 'u' | CodePoint: \u0075
+Char: 'l' | CodePoint: \u006C
+Char: ',' | CodePoint: \u002C
+Char: ' ' | CodePoint: \u0020
+Char: 't' | CodePoint: \u0074
+Char: 'h' | CodePoint: \u0068
+Char: 'e' | CodePoint: \u0065
+Char: ' ' | CodePoint: \u0020
+Char: 'E' | CodePoint: \u0045
+Char: 's' | CodePoint: \u0073
+Char: 'p' | CodePoint: \u0070
+Char: 'e' | CodePoint: \u0065
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'a' | CodePoint: \u0061
+Char: 'l' | CodePoint: \u006C
+Char: 'l' | CodePoint: \u006C
+Char: 'y' | CodePoint: \u0079
+Char: ' ' | CodePoint: \u0020
+Char: 'M' | CodePoint: \u004D
+Char: 'e' | CodePoint: \u0065
+Char: 'r' | CodePoint: \u0072
+Char: 'c' | CodePoint: \u0063
+Char: 'i' | CodePoint: \u0069
+Char: 'f' | CodePoint: \u0066
+Char: 'u' | CodePoint: \u0075
+Char: 'l' | CodePoint: \u006C
+Char: ',' | CodePoint: \u002C

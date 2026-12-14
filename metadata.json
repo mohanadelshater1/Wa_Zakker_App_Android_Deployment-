@@ -1,0 +1,10 @@
+{
+  "name": "Wa Zakker - وذكّر",
+  "description": "تطبيق متكامل لمواقيت الصلاة الدقيقة، اتجاه القبلة، الأذكار اليومية وتنبيهات الأذان التلقائية بناءً على موقعك الجغرافي.",
+  "requestFramePermissions": [
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.POST_NOTIFICATIONS"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

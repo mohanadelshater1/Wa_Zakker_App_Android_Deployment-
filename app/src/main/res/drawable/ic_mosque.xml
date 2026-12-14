@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Main Mosque Base and Dome -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,4.5 C10.1,4.5 8.5,6.5 8.5,9 L8.5,10 L15.5,10 L15.5,9 C15.5,6.5 13.9,4.5 12,4.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2 L12,4" />
+    <!-- Mosque Walls -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,11 L17,11 L17,21 L7,21 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M12,16 C10.9,16 10,16.9 10,18 L14,18 C14,16.9 13.1,16 12,16 Z" />
+    <!-- Left Minaret -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,2 L4,2 L4,3 C4,4 4.5,5 4.5,5 L4.5,21 L2.5,21 L2.5,5 C2.5,5 3,4 3,3 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,8.5 L4,8.5 M3,12 L4,12 M3,16.5 L4,16.5" />
+    <!-- Right Minaret -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20,2 L21,2 L21,3 C21,4 21.5,5 21.5,5 L21.5,21 L19.5,21 L19.5,5 C19.5,5 20,4 20,3 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20,8.5 L21,8.5 M20,12 L21,12 M20,16.5 L21,16.5" />
+</vector>

@@ -1,0 +1,146 @@
+--- app/src/main/java/com/example/receiver/AlarmReceiver.kt
++++ app/src/main/java/com/example/receiver/AlarmReceiver.kt
+@@ -131,6 +131,34 @@
+             return
+         }
+ 
++        if (action == "com.example.ACTION_DISMISS_AZAN") {
++            Log.d("AlarmReceiver", "Dismissing Azan via notification")
++            silenceAzan()
++            return
++        }
++        
++        if (action == "com.example.ACTION_RESTORE_RINGER") {
++            Log.d("AlarmReceiver", "Restoring ringer mode")
++            try {
++                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
++                
++                val database = com.example.data.local.SajdahDatabase.getDatabase(context)
++                val previousMode = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
++                    val pref = database.sajdahDao().getPreference("pref_previous_ringer_mode")?.value
++                    pref?.toIntOrNull() ?: android.media.AudioManager.RINGER_MODE_NORMAL
++                }
++                
++                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
++                    if (notificationManager.isNotificationPolicyAccessGranted) {
++                        audioManager.ringerMode = previousMode
++                    }
++                } else {
++                    audioManager.ringerMode = previousMode
++                }
++            } catch (e: Exception) {
++                Log.e("AlarmReceiver", "Error restoring ringer mode", e)
++            }
++            return
++        }
++
+         if (action != "com.example.ACTION_PRAYER_ALARM") return
+ 
+         val prayerName = intent.getStringExtra("EXTRA_PRAYER_NAME") ?: "الصلاة"
+@@ -161,6 +189,28 @@
+             Triple(sound, uri, vib)
+         }
+ 
++        val autoSilentPref = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
++            database.sajdahDao().getPreference("pref_auto_silent_mode")?.value ?: "off"
++        }
++        
++        if (!isPreReminder && !isIqamaReminder && autoSilentPref != "off") {
++            try {
++                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
++                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
++                
++                // Save current mode
++                val currentMode = audioManager.ringerMode
++                kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
++                    database.sajdahDao().insertPreference(AppPreference("pref_previous_ringer_mode", currentMode.toString()))
++                }
++                
++                val targetMode = if (autoSilentPref == "silent") android.media.AudioManager.RINGER_MODE_SILENT else android.media.AudioManager.RINGER_MODE_VIBRATE
++                
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
++                    if (notificationManager.isNotificationPolicyAccessGranted) {
++                        audioManager.ringerMode = targetMode
++                    }
++                } else {
++                    audioManager.ringerMode = targetMode
++                }
++                
++                // Schedule restore after 30 mins
++                val restoreIntent = Intent(context, AlarmReceiver::class.java).apply {
++                    this.action = "com.example.ACTION_RESTORE_RINGER"
++                }
++                val pendingRestore = android.app.PendingIntent.getBroadcast(
++                    context,
++                    8888,
++                    restoreIntent,
++                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
++                )
++                val am = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
++                am.setExactAndAllowWhileIdle(
++                    android.app.AlarmManager.RTC_WAKEUP,
++                    System.currentTimeMillis() + 30 * 60 * 1000,
++                    pendingRestore
++                )
++            } catch (e: Exception) {
++                Log.e("AlarmReceiver", "Failed to set auto silent mode", e)
++            }
++        }
++
+         // 2. Play subtle vibration to alert the user immediately
+         triggerVibration(context, vibPattern, repeatDuringAdhan = !isPreReminder && !isIqamaReminder)
+ 
+@@ -194,6 +244,7 @@
+             }
+         }
+ 
++        val lang = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { database.sajdahDao().getPreference("pref_language")?.value ?: "ar" }
+         // 3. Prepare Notification Text
+         val title = if (isPreReminder) {
+-            if (lang == "ar") "اقترب موعد صلاة $prayerName" else "Upcoming: $prayerName Prayer"
++            if (lang == "ar") "اقترب موعد صلاة $prayerName" else "Upcoming: $prayerName Prayer"
+         } else if (isIqamaReminder) {
+-            if (lang == "ar") "حان وقت إقامة صلاة $prayerName" else "Time for $prayerName Iqama"
++            if (lang == "ar") "حان وقت إقامة صلاة $prayerName" else "Time for $prayerName Iqama"
+         } else {
+-            if (lang == "ar") "حان الآن موعد أذان $prayerName" else "It's time for $prayerName Adhan"
++            if (lang == "ar") "حان الآن موعد أذان $prayerName" else "It's time for $prayerName Adhan"
+         }
+ 
+         val text = if (isPreReminder) {
+@@ -216,6 +267,13 @@
+             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+         }
+         val pendingIntent = android.app.PendingIntent.getActivity(context, 0, intentApp, android.app.PendingIntent.FLAG_IMMUTABLE)
++        
++        val dismissIntent = Intent(context, AlarmReceiver::class.java).apply {
++            this.action = "com.example.ACTION_DISMISS_AZAN"
++        }
++        val pendingDismiss = android.app.PendingIntent.getBroadcast(
++            context, 5555, dismissIntent, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
++        )
+ 
+         val timings = when (vibPattern) {
+             "continuous" -> longArrayOf(0, 1000)
+@@ -226,6 +284,9 @@
+         // 5. Build and post Notification
+         val notificationBuilder = NotificationCompat.Builder(context, CHANNEL_ID)
+             .setSmallIcon(com.example.R.drawable.ic_mosque)
+             .setContentTitle(title)
+             .setContentText(text)
+             .setPriority(NotificationCompat.PRIORITY_HIGH)
+             .setAutoCancel(true)
+             .setContentIntent(pendingIntent)
+             .setVibrate(timings)
++
++        if (!isPreReminder && !isIqamaReminder) {
++            notificationBuilder.setDeleteIntent(pendingDismiss)
++            val stopActionText = if (lang == "ar") "إيقاف الأذان" else "Stop Adhan"
++            notificationBuilder.addAction(com.example.R.drawable.ic_mosque, stopActionText, pendingDismiss)
++        }
++        
++        val notification = notificationBuilder.build()
+ 
+         notificationManager.notify(if (isPreReminder) 20000 + prayerName.hashCode() else 10000 + prayerName.hashCode(), notification)
+     }
