@@ -30,6 +30,24 @@ data class PrayerTimes(
 
 object PrayerTimeCalculator {
 
+    /**
+     * Applies the manual "summer time" +1h shift only when the device time zone is NOT already
+     * observing daylight saving time on that day (the calculation already uses the device's
+     * current UTC offset, so shifting again would double-count the hour).
+     */
+    fun applyManualDst(times: PrayerTimes, enabled: Boolean, calendar: Calendar): PrayerTimes {
+        if (!enabled || calendar.timeZone.inDaylightTime(calendar.time)) return times
+        val h = 3600000L
+        return PrayerTimes(
+            fajr = Date(times.fajr.time + h),
+            sunrise = Date(times.sunrise.time + h),
+            dhuhr = Date(times.dhuhr.time + h),
+            asr = Date(times.asr.time + h),
+            maghrib = Date(times.maghrib.time + h),
+            isha = Date(times.isha.time + h)
+        )
+    }
+
     private fun d2r(d: Double): Double = d * Math.PI / 180.0
     private fun r2d(r: Double): Double = r * 180.0 / Math.PI
 
