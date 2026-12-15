@@ -73,25 +73,8 @@ object PrayerAlarmScheduler {
                 val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
                 var tomorrowTimes = PrayerTimeCalculator.calculateTimes(coordinates, tomorrowCal, method, madhab)
 
-                if (isDstEnabled) {
-                    val hourMs = 3600000L
-                    todayTimes = PrayerTimes(
-                        fajr = Date(todayTimes.fajr.time + hourMs),
-                        sunrise = Date(todayTimes.sunrise.time + hourMs),
-                        dhuhr = Date(todayTimes.dhuhr.time + hourMs),
-                        asr = Date(todayTimes.asr.time + hourMs),
-                        maghrib = Date(todayTimes.maghrib.time + hourMs),
-                        isha = Date(todayTimes.isha.time + hourMs)
-                    )
-                    tomorrowTimes = PrayerTimes(
-                        fajr = Date(tomorrowTimes.fajr.time + hourMs),
-                        sunrise = Date(tomorrowTimes.sunrise.time + hourMs),
-                        dhuhr = Date(tomorrowTimes.dhuhr.time + hourMs),
-                        asr = Date(tomorrowTimes.asr.time + hourMs),
-                        maghrib = Date(tomorrowTimes.maghrib.time + hourMs),
-                        isha = Date(tomorrowTimes.isha.time + hourMs)
-                    )
-                }
+                todayTimes = PrayerTimeCalculator.applyManualDst(todayTimes, isDstEnabled, todayCal)
+                tomorrowTimes = PrayerTimeCalculator.applyManualDst(tomorrowTimes, isDstEnabled, tomorrowCal)
 
                 withContext(Dispatchers.Main) {
                     scheduleRollingAlarms(

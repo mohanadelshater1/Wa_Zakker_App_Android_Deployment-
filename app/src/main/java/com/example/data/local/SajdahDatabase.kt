@@ -18,6 +18,7 @@ abstract class SajdahDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): SajdahDatabase {
             return INSTANCE ?: synchronized(this) {
+                INSTANCE?.let { return it }
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     SajdahDatabase::class.java,
