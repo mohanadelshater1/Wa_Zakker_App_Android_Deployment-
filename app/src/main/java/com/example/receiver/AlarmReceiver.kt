@@ -146,36 +146,53 @@ class AlarmReceiver : BroadcastReceiver() {
         
         if (action == "com.example.ACTION_RESTORE_RINGER") {
             Log.d("AlarmReceiver", "Restoring ringer mode")
-            try {
-                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
-                
-                val database = com.example.data.local.SajdahDatabase.getDatabase(context)
-                val previousMode = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    val pref = database.sajdahDao().getPreference("pref_previous_ringer_mode")?.value
-                    pref?.toIntOrNull() ?: android.media.AudioManager.RINGER_MODE_NORMAL
-                }
-                
-                val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    if (notificationManager.isNotificationPolicyAccessGranted) {
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                    val database = com.example.data.local.SajdahDatabase.getDatabase(context)
+                    val previousMode = database.sajdahDao().getPreference("pref_previous_ringer_mode")?.value?.toIntOrNull()
+                        ?: android.media.AudioManager.RINGER_MODE_NORMAL
+                    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        if (notificationManager.isNotificationPolicyAccessGranted) {
+                            audioManager.ringerMode = previousMode
+                        }
+                    } else {
                         audioManager.ringerMode = previousMode
                     }
-                } else {
-                    audioManager.ringerMode = previousMode
+                } catch (e: Exception) {
+                    Log.e("AlarmReceiver", "Error restoring ringer mode", e)
+                } finally {
+                    pendingResult.finish()
                 }
-            } catch (e: Exception) {
-                Log.e("AlarmReceiver", "Error restoring ringer mode", e)
             }
             return
         }
 
         if (action != "com.example.ACTION_PRAYER_ALARM") return
-        
-        try {
+
+        val pendingResult = goAsync()
+        val wakeLock = try {
             val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-            val wl = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "SalahAthkar:ReceiverWL")
-            wl.acquire(20000L) // 20 seconds
-        } catch (e: Exception) { e.printStackTrace() }
+            pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "SalahAthkar:ReceiverWL").apply { acquire(20000L) }
+        } catch (e: Exception) {
+            Log.w("AlarmReceiver", "WakeLock failed", e)
+            null
+        }
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                handlePrayerAlarm(context, intent)
+            } catch (e: Exception) {
+                Log.e("AlarmReceiver", "Failed to handle prayer alarm", e)
+            } finally {
+                try { if (wakeLock?.isHeld == true) wakeLock.release() } catch (_: Exception) {}
+                pendingResult.finish()
+            }
+        }
+    }
+
+    private suspend fun handlePrayerAlarm(context: Context, intent: Intent) {
 
         val prayerName = intent.getStringExtra("EXTRA_PRAYER_NAME") ?: "الصلاة"
         val isPreReminder = intent.getBooleanExtra("EXTRA_IS_PRE_REMINDER", false)
@@ -201,7 +218,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         val database = com.example.data.local.SajdahDatabase.getDatabase(context)
-        val (adhanSoundPref, customAdhanUri, vibEnabled, vibPattern, autoSilentPref) = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+        val (adhanSoundPref, customAdhanUri, vibEnabled, vibPattern, autoSilentPref) = run {
             val dao = database.sajdahDao()
             var sound = dao.getPreference("pref_adhan_sound")?.value ?: "adhan_makkah"
             if (sound == "full_adhan") sound = "adhan_makkah"
@@ -210,7 +227,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val vib = dao.getPreference("pref_vibration_pattern")?.value ?: com.example.util.AdhanVibrationHelper.PATTERN_GENTLE
             val autoSilent = dao.getPreference("pref_auto_silent_mode")?.value ?: "off"
             Tuple5(sound, uri, isVibOn, vib, autoSilent)
-        }
+        }   }
 
         if (!isPreReminder && !isIqamaReminder && autoSilentPref != "off") {
             try {
@@ -219,9 +236,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 
                 // Save current mode
                 val currentMode = audioManager.ringerMode
-                kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    database.sajdahDao().insertPreference(com.example.data.model.AppPreference("pref_previous_ringer_mode", currentMode.toString()))
-                }
+                database.sajdahDao().insertPreference(com.example.data.model.AppPreference("pref_previous_ringer_mode", currentMode.toString()))
                 
                 val targetMode = if (autoSilentPref == "silent") android.media.AudioManager.RINGER_MODE_SILENT else android.media.AudioManager.RINGER_MODE_VIBRATE
                 
@@ -332,7 +347,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         if (!isPreReminder && !isIqamaReminder) {
             notificationBuilder.setDeleteIntent(pendingDismiss)
-            val lang = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { database.sajdahDao().getPreference("pref_language")?.value ?: "ar" }
+            val lang = database.sajdahDao().getPreference("pref_language")?.value ?: "ar"
             val stopActionText = if (lang == "ar") "إيقاف الأذان" else "Stop Adhan"
             notificationBuilder.addAction(com.example.R.drawable.ic_mosque, stopActionText, pendingDismiss)
         }
@@ -349,7 +364,7 @@ class AlarmReceiver : BroadcastReceiver() {
         com.example.data.calculation.PrayerAlarmScheduler.rescheduleFromPreferences(context)
     }
 
-    private fun playAdhanSound(context: Context, soundType: String, customUriStr: String? = null) {
+    private suspend fun playAdhanSound(context: Context, soundType: String, customUriStr: String? = null) {
         if (soundType == "silent") return
         try {
             val resId = when (soundType) {
@@ -446,9 +461,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // Start the sensor listener service to mute Azan when phone is flipped face down
             try {
                 val database = com.example.data.local.SajdahDatabase.getDatabase(context)
-                val isFlipEnabled = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    database.sajdahDao().getPreference("pref_flip_to_silence")?.value?.toBoolean() ?: true
-                }
+                val isFlipEnabled = database.sajdahDao().getPreference("pref_flip_to_silence")?.value?.toBoolean() ?: true
                 if (isFlipEnabled) {
                     val serviceIntent = Intent(context, com.example.service.AzanSilenceService::class.java)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

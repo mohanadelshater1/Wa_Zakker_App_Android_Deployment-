@@ -975,18 +975,7 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
             _madhab.value
         )
         
-        // Add 1-hour shift if Summer Time (DST) is activated
-        if (_isDstEnabled.value) {
-            val hourMs = 3600000L
-            times = PrayerTimes(
-                fajr = Date(times.fajr.time + hourMs),
-                sunrise = Date(times.sunrise.time + hourMs),
-                dhuhr = Date(times.dhuhr.time + hourMs),
-                asr = Date(times.asr.time + hourMs),
-                maghrib = Date(times.maghrib.time + hourMs),
-                isha = Date(times.isha.time + hourMs)
-            )
-        }
+        times = PrayerTimeCalculator.applyManualDst(times, _isDstEnabled.value, calendar)
         
         _prayerTimes.value = times
 

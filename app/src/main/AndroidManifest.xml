@@ -131,7 +131,7 @@
 
         <receiver
             android:name=".receiver.AlarmReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.example.ACTION_PRAYER_ALARM" />
                 <action android:name="com.example.ACTION_UPDATE_LOCATION_GPS" />
