@@ -44,6 +44,7 @@ fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     themeStyle: AppThemeStyle = AppThemeStyle.CLASSIC,
     liquidGlassPalette: LiquidGlassPalette = LiquidGlassPalette.OBSIDIAN_VIOLET,
+    isLiteMode: Boolean = false,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -73,7 +74,10 @@ fun MyApplicationTheme(
         else -> LightColorScheme
     }
 
-    CompositionLocalProvider(LocalAppThemeSpec provides themeSpec) {
+    CompositionLocalProvider(
+        LocalAppThemeSpec provides themeSpec,
+        LocalPerformanceMode provides isLiteMode
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

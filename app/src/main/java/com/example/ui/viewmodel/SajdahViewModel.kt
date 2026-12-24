@@ -17,6 +17,8 @@ import com.example.ui.theme.AppThemeStyle
 import com.example.ui.theme.LiquidGlassPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -30,7 +32,8 @@ data class QuranVerse(
     val text: String,
     val translation: String,
     val audioUrl: String,
-    val juz: Int = 1
+    val juz: Int = 1,
+    val page: Int = 0
 )
 
 data class QuranReciter(
@@ -451,6 +454,11 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
     private val _isDynamicBackgroundEnabled = MutableStateFlow(true)
     val isDynamicBackgroundEnabled: StateFlow<Boolean> = _isDynamicBackgroundEnabled
 
+    private val _isLiteModeEnabled = MutableStateFlow(
+        com.example.util.DevicePerformanceHelper.isLowEndDevice(context)
+    )
+    val isLiteModeEnabled: StateFlow<Boolean> = _isLiteModeEnabled
+
     private val _isAdhanVibrationEnabled = MutableStateFlow(true)
     val isAdhanVibrationEnabled: StateFlow<Boolean> = _isAdhanVibrationEnabled
 
@@ -642,6 +650,54 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
     private val quranCache = java.util.concurrent.ConcurrentHashMap<String, List<QuranVerse>>()
     private var fetchSurahJob: kotlinx.coroutines.Job? = null
 
+    // Mushaf Page-by-Page (604 pages) Reader & Audio States
+    private val _currentQuranPageData = MutableStateFlow<com.example.data.model.QuranPageData?>(null)
+    val currentQuranPageData: StateFlow<com.example.data.model.QuranPageData?> = _currentQuranPageData
+
+    private val _currentMushafPageNumber = MutableStateFlow(1)
+    val currentMushafPageNumber: StateFlow<Int> = _currentMushafPageNumber
+
+    private val _lastReadMushafPage = MutableStateFlow(1)
+    val lastReadMushafPage: StateFlow<Int> = _lastReadMushafPage
+
+    private val _isQuranPageLoading = MutableStateFlow(false)
+    val isQuranPageLoading: StateFlow<Boolean> = _isQuranPageLoading
+
+    private val _quranPageError = MutableStateFlow<String?>(null)
+    val quranPageError: StateFlow<String?> = _quranPageError
+
+    private val _pageAudioPlayingIndex = MutableStateFlow(-1)
+    val pageAudioPlayingIndex: StateFlow<Int> = _pageAudioPlayingIndex
+
+    private val _activeAudioPageNumber = MutableStateFlow(-1)
+    val activeAudioPageNumber: StateFlow<Int> = _activeAudioPageNumber
+
+    private val _isPageAudioPlaying = MutableStateFlow(false)
+    val isPageAudioPlaying: StateFlow<Boolean> = _isPageAudioPlaying
+
+    private val _autoAdvanceQuranPage = MutableStateFlow(true)
+    val autoAdvanceQuranPage: StateFlow<Boolean> = _autoAdvanceQuranPage
+
+    private val quranPageCacheLock = Any()
+    private val quranPageCache = object : LinkedHashMap<String, com.example.data.model.QuranPageData>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, com.example.data.model.QuranPageData>?): Boolean {
+            return size > com.example.data.model.QuranPageHelper.MAX_CACHED_PAGES
+        }
+    }
+    private var fetchPageJob: kotlinx.coroutines.Job? = null
+    private var quranPageMediaPlayer: android.media.MediaPlayer? = null
+    @Volatile
+    private var isQuranPageAudioPrepared: Boolean = false
+    @Volatile
+    private var pageAudioSessionToken: Long = 0L
+
+    private fun getCachedQuranPage(key: String): com.example.data.model.QuranPageData? =
+        synchronized(quranPageCacheLock) { quranPageCache[key] }
+
+    private fun putCachedQuranPage(key: String, data: com.example.data.model.QuranPageData) {
+        synchronized(quranPageCacheLock) { quranPageCache[key] = data }
+    }
+
     // Compass Qibla
     private val _qiblaBearing = MutableStateFlow(0.0)
     val qiblaBearing: StateFlow<Double> = _qiblaBearing
@@ -787,6 +843,12 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
         val widgetTransparencyPref = dao.getPreference("pref_widget_transparency")?.value?.toIntOrNull() ?: 40
         val thresholdPref = dao.getPreference("pref_countdown_threshold")?.value?.toIntOrNull() ?: 10
         val dynamicBgPref = dao.getPreference("pref_dynamic_background_enabled")?.value?.toBoolean() ?: true
+        val liteModeSaved = dao.getPreference(com.example.util.DevicePerformanceHelper.PREF_LITE_MODE_KEY)?.value?.toBooleanStrictOrNull()
+        val liteModePref = liteModeSaved ?: com.example.util.DevicePerformanceHelper.isLowEndDevice(context)
+        val lastMushafPagePref = com.example.data.model.QuranPageHelper.clampPage(
+            dao.getPreference(com.example.data.model.QuranPageHelper.PREF_LAST_MUSHAF_PAGE)?.value?.toIntOrNull() ?: 1
+        )
+        val autoAdvancePagePref = dao.getPreference(com.example.data.model.QuranPageHelper.PREF_AUTO_ADVANCE_PAGE)?.value?.toBoolean() ?: true
         val vibEnabledPref = dao.getPreference(com.example.util.AdhanVibrationHelper.PREF_ENABLED_KEY)?.value?.toBoolean() ?: true
         val vibPref = dao.getPreference("pref_vibration_pattern")?.value ?: com.example.util.AdhanVibrationHelper.PATTERN_GENTLE
         
@@ -820,6 +882,10 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
         _widgetTransparency.value = widgetTransparencyPref
         _countdownThreshold.value = thresholdPref
         _isDynamicBackgroundEnabled.value = dynamicBgPref
+        _isLiteModeEnabled.value = liteModePref
+        _lastReadMushafPage.value = lastMushafPagePref
+        _currentMushafPageNumber.value = lastMushafPagePref
+        _autoAdvanceQuranPage.value = autoAdvancePagePref
         _isAdhanVibrationEnabled.value = vibEnabledPref
         _vibrationPattern.value = vibPref
 
@@ -1526,6 +1592,7 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
         if (_selectedReciterId.value != reciterId) {
             _selectedReciterId.value = reciterId
             stopQuranAudio()
+            stopQuranPageAudio()
         }
     }
 
@@ -1558,7 +1625,7 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
         
         fetchSurahJob?.cancel()
         val inMemory = quranCache[cacheKey]
-        if (inMemory != null) {
+        if (inMemory != null && (inMemory.isEmpty() || inMemory.any { it.page > 0 })) {
             _currentQuranVerses.value = inMemory
             _quranError.value = null
             _isQuranLoading.value = false
@@ -1652,9 +1719,19 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
                         }
                         
                         val translation = engObj.getString("text")
-                        val audioUrl = audObj.optString("audio", "")
+                        val audioUrl = extractBestAudioUrl(audObj)
+                        val pageNum = uthmaniObj.optInt("page", 0)
                         
-                        parsedVerses.add(QuranVerse(verseNum, text, translation, audioUrl, uthmaniObj.optInt("juz", 1)))
+                        parsedVerses.add(
+                            QuranVerse(
+                                verseNumber = verseNum,
+                                text = text,
+                                translation = translation,
+                                audioUrl = audioUrl,
+                                juz = uthmaniObj.optInt("juz", 1),
+                                page = pageNum
+                            )
+                        )
                     }
                     
                     quranCache[cacheKey] = parsedVerses
@@ -1702,6 +1779,7 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
     fun playQuranAudio(index: Int) {
         stopTestAdhanSound()
         stopFullSurahAudio()
+        stopQuranPageAudio()
         
         val verses = _currentQuranVerses.value
         if (index < 0 || index >= verses.size) {
@@ -1810,9 +1888,30 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
         _isQuranAudioPlaying.value = false
     }
 
+    @Volatile
+    private var limitQuranAudioToCurrentPage: Boolean = false
+
+    fun setLimitQuranAudioToCurrentPage(enabled: Boolean) {
+        limitQuranAudioToCurrentPage = enabled
+    }
+
     fun playNextQuranVerse() {
-        val next = _quranAudioPlayingIndex.value + 1
-        if (next < _currentQuranVerses.value.size) {
+        val verses = _currentQuranVerses.value
+        val currentIdx = _quranAudioPlayingIndex.value
+        val next = currentIdx + 1
+        if (next < verses.size) {
+            val curVerse = verses.getOrNull(currentIdx)
+            val nextVerse = verses.getOrNull(next)
+            if (limitQuranAudioToCurrentPage && curVerse != null && nextVerse != null &&
+                com.example.data.model.QuranPageHelper.shouldStopAtPageBoundary(
+                    currentPage = curVerse.page,
+                    nextPage = nextVerse.page,
+                    autoAdvancePage = _autoAdvanceQuranPage.value
+                )
+            ) {
+                stopQuranAudio()
+                return
+            }
             playQuranAudio(next)
         } else {
             stopQuranAudio()
@@ -1869,6 +1968,376 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
             dao.insertPreference(AppPreference("pref_dynamic_background_enabled", enabled.toString()))
             _isDynamicBackgroundEnabled.value = enabled
         }
+    }
+
+    fun updateLiteModeEnabled(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertPreference(AppPreference(com.example.util.DevicePerformanceHelper.PREF_LITE_MODE_KEY, enabled.toString()))
+            _isLiteModeEnabled.value = enabled
+        }
+    }
+
+    // ---- Mushaf Page-by-Page (604 pages) Fetching & Audio Controls ----
+
+    fun updateLastReadMushafPage(page: Int) {
+        val clamped = com.example.data.model.QuranPageHelper.clampPage(page)
+        _lastReadMushafPage.value = clamped
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertPreference(AppPreference(com.example.data.model.QuranPageHelper.PREF_LAST_MUSHAF_PAGE, clamped.toString()))
+        }
+    }
+
+    fun toggleAutoAdvanceQuranPage(enabled: Boolean) {
+        _autoAdvanceQuranPage.value = enabled
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.insertPreference(AppPreference(com.example.data.model.QuranPageHelper.PREF_AUTO_ADVANCE_PAGE, enabled.toString()))
+        }
+    }
+
+    fun getCachedPageForUi(pageNumber: Int, reciterId: String = _selectedReciterId.value): com.example.data.model.QuranPageData? {
+        return getCachedQuranPage("$pageNumber-$reciterId")
+    }
+
+    private fun stripLeadingBismillahIfPresent(rawText: String, surahNumber: Int, verseNum: Int): String {
+        if (surahNumber == 1 || verseNum != 1) return rawText
+        val cleanTextForCheck = stripTajweedTags(rawText)
+        val hasBismillah = cleanTextForCheck.contains("بِسْمِ ٱللَّهِ الرَّحْمَٰنِ الرَّحِيمِ") ||
+            cleanTextForCheck.contains("بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ") ||
+            cleanTextForCheck.contains("بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ") ||
+            cleanTextForCheck.contains("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ") ||
+            (cleanTextForCheck.contains("بِسْمِ") && cleanTextForCheck.contains("الرَّحِيمِ")) ||
+            (cleanTextForCheck.contains("بِسْمِ") && cleanTextForCheck.contains("ٱلرَّحِيمِ"))
+        if (!hasBismillah) return rawText
+        val parts = rawText.trim().split(Regex("\\s+"), limit = 5)
+        return when (parts.size) {
+            5 -> parts[4]
+            4 -> ""
+            else -> rawText
+        }
+    }
+
+    private fun extractBestAudioUrl(audioObj: JSONObject): String {
+        val secondary = audioObj.optJSONArray("audioSecondary")
+        if (secondary != null) {
+            for (i in 0 until secondary.length()) {
+                val candidate = secondary.optString(i, "")
+                if (candidate.startsWith("https://") && candidate.endsWith(".mp3")) {
+                    return candidate
+                }
+            }
+            val firstSec = secondary.optString(0, "")
+            if (firstSec.isNotBlank()) return firstSec
+        }
+        return audioObj.optString("audio", "")
+    }
+
+    /**
+     * Loads a single Medina Mushaf page (1..604) using Al-Quran Cloud's real
+     * single-edition endpoints in parallel:
+     *   GET /v1/page/{page}/quran-tajweed
+     *   GET /v1/page/{page}/{reciter}
+     *   GET /v1/page/{page}/en.sahih (optional best-effort)
+     * (The multi-edition /v1/page/{page}/editions/... route does not exist on v1.)
+     */
+    private suspend fun fetchAndParseMushafPage(page: Int, reciter: String): com.example.data.model.QuranPageData? =
+        coroutineScope {
+            val textDeferred = async(Dispatchers.IO) {
+                fetchUrlText("https://api.alquran.cloud/v1/page/$page/quran-tajweed")
+            }
+            val audioDeferred = async(Dispatchers.IO) {
+                runCatching { fetchUrlText("https://api.alquran.cloud/v1/page/$page/$reciter") }.getOrNull()
+            }
+            val engDeferred = async(Dispatchers.IO) {
+                runCatching { fetchUrlText("https://api.alquran.cloud/v1/page/$page/en.sahih") }.getOrNull()
+            }
+
+            val textJson = JSONObject(textDeferred.await())
+            if (textJson.optInt("code", -1) != 200) return@coroutineScope null
+            val textAyahs = textJson.optJSONObject("data")?.optJSONArray("ayahs") ?: return@coroutineScope null
+
+            val audioJson = audioDeferred.await()?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val audioAyahs = audioJson?.takeIf { it.optInt("code", -1) == 200 }
+                ?.optJSONObject("data")?.optJSONArray("ayahs")
+
+            val engJson = engDeferred.await()?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val engAyahs = engJson?.takeIf { it.optInt("code", -1) == 200 }
+                ?.optJSONObject("data")?.optJSONArray("ayahs")
+
+            val length = textAyahs.length()
+            val parsedAyahs = ArrayList<com.example.data.model.QuranPageAyah>(length)
+            for (idx in 0 until length) {
+                val uObj = textAyahs.getJSONObject(idx)
+                val aObj = audioAyahs?.optJSONObject(idx)
+                val eObj = engAyahs?.optJSONObject(idx)
+                val surahObj = uObj.optJSONObject("surah")
+                val surahNum = surahObj?.optInt("number", 1) ?: 1
+                val surahNameAr = surahObj?.optString("name", "").orEmpty()
+                val surahNameEn = surahObj?.optString("englishName", "").orEmpty()
+                val verseNum = uObj.optInt("numberInSurah", idx + 1)
+                val rawText = uObj.optString("text", "").replace("\u00a0", " ")
+                val cleanedText = stripLeadingBismillahIfPresent(rawText, surahNum, verseNum)
+                val audioUrl = aObj?.let { extractBestAudioUrl(it) }.orEmpty()
+
+                parsedAyahs.add(
+                    com.example.data.model.QuranPageAyah(
+                        surahNumber = surahNum,
+                        surahNameAr = surahNameAr,
+                        surahNameEn = surahNameEn,
+                        verseNumber = verseNum,
+                        globalNumber = uObj.optInt("number", 0),
+                        text = cleanedText,
+                        translation = eObj?.optString("text", "").orEmpty(),
+                        audioUrl = audioUrl,
+                        juz = uObj.optInt("juz", 1),
+                        pageNumber = page,
+                        hizbQuarter = uObj.optInt("hizbQuarter", 1)
+                    )
+                )
+            }
+
+            com.example.data.model.QuranPageData(
+                pageNumber = page,
+                ayahs = parsedAyahs,
+                juz = parsedAyahs.firstOrNull()?.juz ?: 1,
+                hizbQuarter = parsedAyahs.firstOrNull()?.hizbQuarter ?: 1
+            )
+        }
+
+    fun fetchQuranPage(pageNumber: Int, autoPlayFromStart: Boolean = false) {
+        val page = com.example.data.model.QuranPageHelper.clampPage(pageNumber)
+        val reciter = _selectedReciterId.value
+        val cacheKey = "$page-$reciter"
+
+        _currentMushafPageNumber.value = page
+        updateLastReadMushafPage(page)
+
+        val cached = getCachedQuranPage(cacheKey)
+        if (cached != null) {
+            _currentQuranPageData.value = cached
+            _quranPageError.value = null
+            _isQuranPageLoading.value = false
+            if (autoPlayFromStart) {
+                playQuranPageAudio(startIndex = 0, targetPage = page)
+            }
+            return
+        }
+
+        fetchPageJob?.cancel()
+        _isQuranPageLoading.value = true
+        _quranPageError.value = null
+
+        fetchPageJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val pageData = fetchAndParseMushafPage(page, reciter)
+                if (pageData == null || pageData.ayahs.isEmpty()) {
+                    _quranPageError.value = trans(
+                        "تعذر تحميل الصفحة $page. يرجى المحاولة مجدداً.",
+                        "Failed to load page $page. Please try again."
+                    )
+                    return@launch
+                }
+
+                putCachedQuranPage(cacheKey, pageData)
+
+                if (_currentMushafPageNumber.value == page) {
+                    _currentQuranPageData.value = pageData
+                    _quranPageError.value = null
+                    if (autoPlayFromStart) {
+                        kotlinx.coroutines.withContext(Dispatchers.Main) {
+                            playQuranPageAudio(startIndex = 0, targetPage = page)
+                        }
+                    }
+                }
+
+                // Light prefetch of next page only when not in Lite Mode to keep RAM & bandwidth gentle on old devices
+                if (!_isLiteModeEnabled.value && page < com.example.data.model.QuranPageHelper.TOTAL_PAGES) {
+                    val nextKey = "${page + 1}-$reciter"
+                    if (getCachedQuranPage(nextKey) == null) {
+                        prefetchQuranPageSilently(page + 1, reciter)
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _quranPageError.value = trans(
+                    "تعذر الاتصال لتحميل الصفحة. تحقق من الإنترنت وحاول مجدداً.",
+                    "Could not load page. Check your internet connection and retry."
+                )
+            } finally {
+                if (_currentMushafPageNumber.value == page) {
+                    _isQuranPageLoading.value = false
+                }
+            }
+        }
+    }
+
+    private suspend fun prefetchQuranPageSilently(page: Int, reciter: String) {
+        try {
+            val pageData = fetchAndParseMushafPage(page, reciter) ?: return
+            if (pageData.ayahs.isNotEmpty()) {
+                putCachedQuranPage("$page-$reciter", pageData)
+            }
+        } catch (_: Exception) {
+            // Silent best-effort prefetch
+        }
+    }
+
+    fun playQuranPageAudio(startIndex: Int = 0, targetPage: Int? = null) {
+        stopTestAdhanSound()
+        stopFullSurahAudio()
+        stopQuranAudio()
+
+        val pageNum = targetPage ?: _currentMushafPageNumber.value
+        val pageData = getCachedQuranPage("$pageNum-${_selectedReciterId.value}")
+            ?: _currentQuranPageData.value?.takeIf { it.pageNumber == pageNum }
+
+        if (pageData == null || pageData.ayahs.isEmpty()) {
+            fetchQuranPage(pageNum, autoPlayFromStart = true)
+            return
+        }
+
+        if (startIndex < 0 || startIndex >= pageData.ayahs.size) {
+            stopQuranPageAudio()
+            return
+        }
+
+        val ayah = pageData.ayahs[startIndex]
+        if (ayah.audioUrl.isBlank()) {
+            _quranPageError.value = trans(
+                "التلاوة الصوتية بالصفحة غير متوفرة لهذا القارئ حالياً. جرّب اختيار قارئ آخر.",
+                "Page audio is unavailable for this reciter. Please try another reciter."
+            )
+            _isPageAudioPlaying.value = false
+            return
+        }
+
+        releasePageMediaPlayer()
+        val myToken = ++pageAudioSessionToken
+
+        _activeAudioPageNumber.value = pageNum
+        _pageAudioPlayingIndex.value = startIndex
+        _isPageAudioPlaying.value = true
+        _quranPageError.value = null
+
+        try {
+            quranPageMediaPlayer = android.media.MediaPlayer().apply {
+                setDataSource(ayah.audioUrl)
+                setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .build()
+                )
+                setOnPreparedListener { mp ->
+                    if (myToken == pageAudioSessionToken) {
+                        isQuranPageAudioPrepared = true
+                        mp.start()
+                    }
+                }
+                setOnCompletionListener {
+                    if (myToken == pageAudioSessionToken) {
+                        handlePageAyahCompleted(pageData.ayahs.size, pageNum, startIndex)
+                    }
+                }
+                setOnErrorListener { _, _, _ ->
+                    if (myToken == pageAudioSessionToken) {
+                        isQuranPageAudioPrepared = false
+                        _isPageAudioPlaying.value = false
+                    }
+                    true
+                }
+                prepareAsync()
+            }
+        } catch (_: Exception) {
+            isQuranPageAudioPrepared = false
+            _isPageAudioPlaying.value = false
+        }
+    }
+
+    private fun handlePageAyahCompleted(pageSize: Int, pageNum: Int, completedIndex: Int) {
+        when (val target = com.example.data.model.QuranPageHelper.nextPlaybackTarget(
+            currentIndex = completedIndex,
+            pageSize = pageSize,
+            currentPage = pageNum,
+            autoAdvancePage = _autoAdvanceQuranPage.value
+        )) {
+            is com.example.data.model.PageAudioTarget.PlayAyah -> {
+                playQuranPageAudio(startIndex = target.index, targetPage = pageNum)
+            }
+            is com.example.data.model.PageAudioTarget.AdvanceToPage -> {
+                fetchQuranPage(target.pageNumber, autoPlayFromStart = true)
+            }
+            com.example.data.model.PageAudioTarget.Stop -> {
+                stopQuranPageAudio()
+            }
+        }
+    }
+
+    fun pauseQuranPageAudio() {
+        if (!isQuranPageAudioPrepared) return
+        try {
+            quranPageMediaPlayer?.let {
+                if (it.isPlaying) {
+                    it.pause()
+                    _isPageAudioPlaying.value = false
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun resumeQuranPageAudio() {
+        try {
+            val mp = quranPageMediaPlayer
+            if (mp != null && isQuranPageAudioPrepared) {
+                mp.start()
+                _isPageAudioPlaying.value = true
+            } else {
+                val idx = if (_pageAudioPlayingIndex.value >= 0) _pageAudioPlayingIndex.value else 0
+                val pg = if (_activeAudioPageNumber.value > 0) _activeAudioPageNumber.value else _currentMushafPageNumber.value
+                playQuranPageAudio(startIndex = idx, targetPage = pg)
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun playNextPageAyah() {
+        val pg = if (_activeAudioPageNumber.value > 0) _activeAudioPageNumber.value else _currentMushafPageNumber.value
+        val pageData = getCachedQuranPage("$pg-${_selectedReciterId.value}") ?: _currentQuranPageData.value
+        val size = pageData?.ayahs?.size ?: 0
+        handlePageAyahCompleted(size, pg, _pageAudioPlayingIndex.value)
+    }
+
+    fun playPreviousPageAyah() {
+        val pg = if (_activeAudioPageNumber.value > 0) _activeAudioPageNumber.value else _currentMushafPageNumber.value
+        val prev = _pageAudioPlayingIndex.value - 1
+        if (prev >= 0) {
+            playQuranPageAudio(startIndex = prev, targetPage = pg)
+        } else if (pg > 1) {
+            fetchQuranPage(pg - 1, autoPlayFromStart = true)
+        } else {
+            stopQuranPageAudio()
+        }
+    }
+
+    private fun releasePageMediaPlayer() {
+        val old = quranPageMediaPlayer
+        quranPageMediaPlayer = null
+        isQuranPageAudioPrepared = false
+        if (old != null) {
+            try {
+                if (old.isPlaying) old.stop()
+            } catch (_: Exception) {}
+            try {
+                old.release()
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun stopQuranPageAudio() {
+        pageAudioSessionToken++
+        releasePageMediaPlayer()
+        _pageAudioPlayingIndex.value = -1
+        _activeAudioPageNumber.value = -1
+        _isPageAudioPlaying.value = false
     }
 
     fun updateAdhanVibrationEnabled(enabled: Boolean) {
@@ -1933,6 +2402,7 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
 
     fun playFullSurahAudio(reciterServerUrl: String, reciterName: String, surahNumber: Int) {
         stopQuranAudio()
+        stopQuranPageAudio()
         stopTestAdhanSound()
         stopAudioProgressTracker()
         
@@ -2083,9 +2553,11 @@ class SajdahViewModel(application: Application) : AndroidViewModel(application) 
     override fun onCleared() {
         super.onCleared()
         fetchSurahJob?.cancel()
+        fetchPageJob?.cancel()
         stopContinuousLocationUpdates()
         stopTestAdhanSound()
         stopQuranAudio()
+        stopQuranPageAudio()
         stopFullSurahAudio()
         try {
             context.unregisterReceiver(refreshNotificationReceiver)

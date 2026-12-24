@@ -550,6 +550,27 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
         private val lastRenderFingerprint = ConcurrentHashMap<Int, String>()
 
+        fun hasInstalledWidgets(context: Context): Boolean {
+            return try {
+                val appWidgetManager = AppWidgetManager.getInstance(context) ?: return false
+                val providers = listOf(
+                    PrayerWidgetProvider::class.java,
+                    PrayerWidgetProvider1x1::class.java,
+                    PrayerWidgetProvider2x1::class.java,
+                    PrayerWidgetProvider3x1::class.java,
+                    PrayerWidgetProvider4x1::class.java,
+                    PrayerWidgetProvider5x1::class.java,
+                    PrayerWidgetProvider5x1Schedule::class.java
+                )
+                providers.any { providerClass ->
+                    val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, providerClass))
+                    ids != null && ids.isNotEmpty()
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         fun triggerWidgetUpdate(context: Context) {
             try {
                 val appWidgetManager = AppWidgetManager.getInstance(context) ?: return

@@ -190,4 +190,160 @@ class ExampleUnitTest {
         val actualBarRatio = barW.toFloat() / barH.toFloat()
         assertTrue("5x1 backplane ratio must remain undistorted", kotlin.math.abs(actualBarRatio - expectedBarRatio) < 0.05f)
     }
+
+    @Test
+    fun testLiteModeDetection() {
+        assertTrue(
+            "Low-RAM flag must trigger Lite Mode",
+            com.example.util.DevicePerformanceHelper.shouldDefaultToLiteMode(
+                isLowRamDevice = true,
+                totalRamBytes = 8_000_000_000L,
+                sdkInt = 34
+            )
+        )
+        assertTrue(
+            "Old Android SDK (< 29) must trigger Lite Mode",
+            com.example.util.DevicePerformanceHelper.shouldDefaultToLiteMode(
+                isLowRamDevice = false,
+                totalRamBytes = 6_000_000_000L,
+                sdkInt = 28
+            )
+        )
+        assertTrue(
+            "3 GB device must trigger Lite Mode",
+            com.example.util.DevicePerformanceHelper.shouldDefaultToLiteMode(
+                isLowRamDevice = false,
+                totalRamBytes = 3_000_000_000L,
+                sdkInt = 31
+            )
+        )
+        assertFalse(
+            "Modern 8 GB device should keep full effects by default",
+            com.example.util.DevicePerformanceHelper.shouldDefaultToLiteMode(
+                isLowRamDevice = false,
+                totalRamBytes = 8_000_000_000L,
+                sdkInt = 34
+            )
+        )
+    }
+
+    @Test
+    fun testQuranPageHelpersAndAudioProgression() {
+        assertEquals(1, com.example.data.model.QuranPageHelper.clampPage(0))
+        assertEquals(1, com.example.data.model.QuranPageHelper.clampPage(-15))
+        assertEquals(293, com.example.data.model.QuranPageHelper.clampPage(293))
+        assertEquals(604, com.example.data.model.QuranPageHelper.clampPage(999))
+
+        assertEquals("١", com.example.data.model.QuranPageHelper.toArabicIndicDigits(1))
+        assertEquals("٦٠٤", com.example.data.model.QuranPageHelper.toArabicIndicDigits(604))
+
+        assertFalse("Al-Fatiha ayah 1 already contains Bismillah", com.example.data.model.QuranPageHelper.shouldShowBismillah(1, 1))
+        assertFalse("At-Tawbah has no Bismillah", com.example.data.model.QuranPageHelper.shouldShowBismillah(9, 1))
+        assertTrue("Al-Baqarah ayah 1 shows Bismillah", com.example.data.model.QuranPageHelper.shouldShowBismillah(2, 1))
+        assertFalse("Subsequent ayahs do not show Bismillah", com.example.data.model.QuranPageHelper.shouldShowBismillah(2, 2))
+
+        assertEquals(
+            com.example.data.model.PageAudioTarget.PlayAyah(2),
+            com.example.data.model.QuranPageHelper.nextPlaybackTarget(
+                currentIndex = 1,
+                pageSize = 7,
+                currentPage = 1,
+                autoAdvancePage = true
+            )
+        )
+        assertEquals(
+            com.example.data.model.PageAudioTarget.AdvanceToPage(2),
+            com.example.data.model.QuranPageHelper.nextPlaybackTarget(
+                currentIndex = 6,
+                pageSize = 7,
+                currentPage = 1,
+                autoAdvancePage = true
+            )
+        )
+        assertEquals(
+            com.example.data.model.PageAudioTarget.Stop,
+            com.example.data.model.QuranPageHelper.nextPlaybackTarget(
+                currentIndex = 6,
+                pageSize = 7,
+                currentPage = 1,
+                autoAdvancePage = false
+            )
+        )
+        assertEquals(
+            com.example.data.model.PageAudioTarget.Stop,
+            com.example.data.model.QuranPageHelper.nextPlaybackTarget(
+                currentIndex = 5,
+                pageSize = 6,
+                currentPage = 604,
+                autoAdvancePage = true
+            )
+        )
+
+        // Test grouping a Surah's verses by real Mushaf page number
+        val sampleVerses = listOf(
+            com.example.ui.viewmodel.QuranVerse(1, "a", "", "", 15, page = 293),
+            com.example.ui.viewmodel.QuranVerse(2, "b", "", "", 15, page = 293),
+            com.example.ui.viewmodel.QuranVerse(3, "c", "", "", 15, page = 294),
+            com.example.ui.viewmodel.QuranVerse(4, "d", "", "", 15, page = 294)
+        )
+        val grouped = com.example.data.model.QuranPageHelper.groupIndexedByPage(sampleVerses) { it.page }
+        assertEquals(2, grouped.size)
+        assertEquals(293, grouped[0].first)
+        assertEquals(listOf(0, 1), grouped[0].second.map { it.first })
+        assertEquals(294, grouped[1].first)
+        assertEquals(listOf(2, 3), grouped[1].second.map { it.first })
+
+        // Legacy offline verses without page numbers fall back to clean chunks
+        val legacyVerses = (1..12).map {
+            com.example.ui.viewmodel.QuranVerse(it, "v$it", "", "", 1, page = 0)
+        }
+        val legacyGrouped = com.example.data.model.QuranPageHelper.groupIndexedByPage(legacyVerses, fallbackChunkSize = 10) { it.page }
+        assertEquals(2, legacyGrouped.size)
+        assertEquals(10, legacyGrouped[0].second.size)
+        assertEquals(2, legacyGrouped[1].second.size)
+
+        // Audio page boundary stop behavior
+        assertTrue(com.example.data.model.QuranPageHelper.shouldStopAtPageBoundary(293, 294, autoAdvancePage = false))
+        assertFalse(com.example.data.model.QuranPageHelper.shouldStopAtPageBoundary(293, 293, autoAdvancePage = false))
+        assertFalse(com.example.data.model.QuranPageHelper.shouldStopAtPageBoundary(293, 294, autoAdvancePage = true))
+
+        // Auto-fit Mushaf typography ignores Arabic tashkeel marks and shrinks for denser pages
+        val diacriticText = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+        val baseCount = com.example.data.model.QuranPageHelper.countVisibleChars(diacriticText)
+        assertTrue("Combining marks should not inflate visible char count", baseCount < diacriticText.length)
+
+        val shortPageSp = com.example.data.model.QuranPageHelper.estimateMushafFontSizeSp(
+            visibleCharCount = 140,
+            availableWidthDp = 340f,
+            availableHeightDp = 520f
+        )
+        val densePageSp = com.example.data.model.QuranPageHelper.estimateMushafFontSizeSp(
+            visibleCharCount = 780,
+            availableWidthDp = 340f,
+            availableHeightDp = 520f
+        )
+        assertTrue("Dense page should auto-scale smaller than short page", densePageSp < shortPageSp)
+        assertTrue("Font size stays within readable bounds", densePageSp in 11f..25f)
+    }
+
+    @Test
+    fun testSurahStartPagesMapping() {
+        val pages = com.example.data.model.QuranMetadata.SURAH_START_PAGES
+        assertEquals(114, pages.size)
+        assertEquals(1, com.example.data.model.QuranMetadata.startPageForSurah(1))
+        assertEquals(2, com.example.data.model.QuranMetadata.startPageForSurah(2))
+        assertEquals(293, com.example.data.model.QuranMetadata.startPageForSurah(18))
+        assertEquals(305, com.example.data.model.QuranMetadata.startPageForSurah(19))
+        assertEquals(604, com.example.data.model.QuranMetadata.startPageForSurah(114))
+
+        for (i in pages.indices) {
+            assertTrue("Page ${pages[i]} for surah ${i + 1} must be in 1..604", pages[i] in 1..604)
+            if (i > 0) {
+                assertTrue(
+                    "Surah ${i + 1} start page (${pages[i]}) must be >= surah $i (${pages[i - 1]})",
+                    pages[i] >= pages[i - 1]
+                )
+            }
+        }
+    }
 }

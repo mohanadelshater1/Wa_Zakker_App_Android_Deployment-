@@ -100,8 +100,10 @@ fun AuroraLiquidGlassBackground(
     isDynamicBackgroundEnabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // Only run the infinite ticker when dynamic background is enabled; read .value strictly in Canvas
-    val driftPhaseState = if (isDynamicBackgroundEnabled) {
+    val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
+    val shouldAnimate = isDynamicBackgroundEnabled && !isLiteMode
+    // Only run the infinite ticker when dynamic background is enabled and not in Lite Mode; read .value strictly in Canvas
+    val driftPhaseState = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "aurora_bg_drift")
         transition.animateFloat(
             initialValue = 0f,
@@ -115,7 +117,7 @@ fun AuroraLiquidGlassBackground(
     } else {
         null
     }
-    val breathPhaseState = if (isDynamicBackgroundEnabled) {
+    val breathPhaseState = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "aurora_bg_breath")
         transition.animateFloat(
             initialValue = 0f,
@@ -135,20 +137,19 @@ fun AuroraLiquidGlassBackground(
             .fillMaxSize()
             .background(themeSpec.backgroundBase)
     ) {
+        // Soft 5-stop Gaussian-feathered radial gradients — no expensive full-screen RenderEffect blur needed
         Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(radius = 56.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+            modifier = Modifier.fillMaxSize()
         ) {
             val w = size.width
             val h = size.height
             val phase = driftPhaseState?.value ?: 0f
             val breath = breathPhaseState?.value ?: 0.5f
 
-            val sinA = if (isDynamicBackgroundEnabled) sin(phase.toDouble()).toFloat() else 0f
-            val cosA = if (isDynamicBackgroundEnabled) cos(phase.toDouble()).toFloat() else 0f
-            val sinB = if (isDynamicBackgroundEnabled) sin((phase * 1.4f + 1.1f).toDouble()).toFloat() else 0f
-            val cosB = if (isDynamicBackgroundEnabled) cos((phase * 0.9f + 2.3f).toDouble()).toFloat() else 0f
+            val sinA = if (shouldAnimate) sin(phase.toDouble()).toFloat() else 0f
+            val cosA = if (shouldAnimate) cos(phase.toDouble()).toFloat() else 0f
+            val sinB = if (shouldAnimate) sin((phase * 1.4f + 1.1f).toDouble()).toFloat() else 0f
+            val cosB = if (shouldAnimate) cos((phase * 0.9f + 2.3f).toDouble()).toFloat() else 0f
             val glowBoost = 0.88f + (breath * 0.22f)
 
             // Helper: 5-stop Gaussian-feathered radial ambient wash with zero visible outline
@@ -245,17 +246,20 @@ fun ObsidianHeroPrayerCard(
     modifier: Modifier = Modifier
 ) {
     val themeSpec = LocalAppThemeSpec.current
+    val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
     val cardShape = RoundedCornerShape(28.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 182.dp)
-            .shadow(
-                elevation = 18.dp,
-                shape = cardShape,
-                ambientColor = themeSpec.primary.copy(alpha = 0.30f),
-                spotColor = themeSpec.primary.copy(alpha = 0.35f)
+            .then(
+                if (isLiteMode) Modifier else Modifier.shadow(
+                    elevation = 18.dp,
+                    shape = cardShape,
+                    ambientColor = themeSpec.primary.copy(alpha = 0.30f),
+                    spotColor = themeSpec.primary.copy(alpha = 0.35f)
+                )
             )
             .clip(cardShape)
             .background(
@@ -417,6 +421,7 @@ fun FloatingLiquidGlassNavBar(
     modifier: Modifier = Modifier
 ) {
     val themeSpec = LocalAppThemeSpec.current
+    val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
     val capsuleShape = RoundedCornerShape(30.dp)
 
     Box(
@@ -450,11 +455,13 @@ fun FloatingLiquidGlassNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 22.dp,
-                    shape = capsuleShape,
-                    ambientColor = themeSpec.primary.copy(alpha = 0.32f),
-                    spotColor = Color.Black.copy(alpha = 0.78f)
+                .then(
+                    if (isLiteMode) Modifier else Modifier.shadow(
+                        elevation = 22.dp,
+                        shape = capsuleShape,
+                        ambientColor = themeSpec.primary.copy(alpha = 0.32f),
+                        spotColor = Color.Black.copy(alpha = 0.78f)
+                    )
                 )
                 .clip(capsuleShape)
                 .background(

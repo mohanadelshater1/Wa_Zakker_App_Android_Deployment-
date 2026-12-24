@@ -44,17 +44,24 @@ class PrayerPersistentService : Service() {
         startTicker()
     }
 
+    private var lastWidgetCheckTimeMs: Long = 0L
+    private var cachedHasWidgets: Boolean = false
+    private var lastWidgetBroadcastTimeMs: Long = 0L
+
     private fun startTicker() {
         if (tickerJob != null) return
         tickerJob = serviceScope.launch {
             while (isActive) {
-                updateServiceStateAndNotification()
-                delay(1000)
+                val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+                val isScreenOn = pm?.isInteractive ?: true
+                updateServiceStateAndNotification(isScreenOn = isScreenOn)
+                // When screen is off, slow polling drastically to save CPU & battery on older devices
+                delay(if (isScreenOn) 1000L else 30_000L)
             }
         }
     }
 
-    private suspend fun updateServiceStateAndNotification() {
+    private suspend fun updateServiceStateAndNotification(isScreenOn: Boolean = true) {
         try {
             val db = com.example.data.local.SajdahDatabase.getDatabase(this)
             val dao = db.sajdahDao()
@@ -159,8 +166,19 @@ class PrayerPersistentService : Service() {
                 Log.w("PrayerPersistentService", "Notification permission missing", se)
             }
             
-            // Trigger widget updates only if widgets are installed
-            com.example.receiver.PrayerWidgetProvider.triggerWidgetUpdate(this)
+            // Trigger widget updates only while screen is on, widgets are installed, and at most every 2s
+            // (cuts background broadcast + Room query overhead drastically on older phones)
+            if (isScreenOn) {
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - lastWidgetCheckTimeMs > 10_000L) {
+                    cachedHasWidgets = com.example.receiver.PrayerWidgetProvider.hasInstalledWidgets(this)
+                    lastWidgetCheckTimeMs = nowMs
+                }
+                if (cachedHasWidgets && nowMs - lastWidgetBroadcastTimeMs >= 2_000L) {
+                    lastWidgetBroadcastTimeMs = nowMs
+                    com.example.receiver.PrayerWidgetProvider.triggerWidgetUpdate(this)
+                }
+            }
 
         } catch (e: Exception) {
             e.printStackTrace()

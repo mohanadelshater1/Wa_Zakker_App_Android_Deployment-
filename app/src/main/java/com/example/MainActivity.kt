@@ -59,12 +59,14 @@ class MainActivity : ComponentActivity() {
             val isDarkMode by viewModel.isDarkMode.collectAsStateWithLifecycle()
             val themeStyle by viewModel.themeStyle.collectAsStateWithLifecycle()
             val liquidGlassPalette by viewModel.liquidGlassPalette.collectAsStateWithLifecycle()
+            val isLiteModeEnabled by viewModel.isLiteModeEnabled.collectAsStateWithLifecycle()
             val language by viewModel.appLanguage.collectAsStateWithLifecycle()
 
             MyApplicationTheme(
                 darkTheme = isDarkMode,
                 themeStyle = themeStyle,
-                liquidGlassPalette = liquidGlassPalette
+                liquidGlassPalette = liquidGlassPalette,
+                isLiteMode = isLiteModeEnabled
             ) {
                 val permissions = remember {
                     buildList {

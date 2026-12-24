@@ -138,8 +138,11 @@ fun CosmicGlowBackground(
         return
     }
 
-    // Zero-recomposition 120Hz ambient motion: State<Float> read exclusively inside Canvas drawScope
-    val driftPhaseState = if (isDynamicBackgroundEnabled) {
+    val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
+    val shouldAnimate = isDynamicBackgroundEnabled && !isLiteMode
+
+    // Zero-recomposition ambient motion: disabled automatically in Lite Mode or when toggle is off
+    val driftPhaseState = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "cosmic_bg_drift")
         transition.animateFloat(
             initialValue = 0f,
@@ -153,7 +156,7 @@ fun CosmicGlowBackground(
     } else {
         null
     }
-    val breathPhaseState = if (isDynamicBackgroundEnabled) {
+    val breathPhaseState = if (shouldAnimate) {
         val transition = rememberInfiniteTransition(label = "cosmic_bg_breath")
         transition.animateFloat(
             initialValue = 0f,
@@ -174,19 +177,17 @@ fun CosmicGlowBackground(
                 .fillMaxSize()
                 .background(Color(0xFF020409)) // True ultra-dark black space base
         ) {
-            // Deeply blurred featureless ambient cosmic mist (120Hz GPU draw pass)
+            // Soft 5-stop Gaussian-feathered radial mist — no expensive full-screen RenderEffect blur needed
             Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(radius = 52.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                modifier = Modifier.fillMaxSize()
             ) {
                 val width = size.width
                 val height = size.height
                 val phase = driftPhaseState?.value ?: 0f
                 val breath = breathPhaseState?.value ?: 0.5f
-                val sinA = if (isDynamicBackgroundEnabled) sin(phase.toDouble()).toFloat() else 0f
-                val cosA = if (isDynamicBackgroundEnabled) cos(phase.toDouble()).toFloat() else 0f
-                val sinB = if (isDynamicBackgroundEnabled) sin((phase * 1.4f + 1.2f).toDouble()).toFloat() else 0f
+                val sinA = if (shouldAnimate) sin(phase.toDouble()).toFloat() else 0f
+                val cosA = if (shouldAnimate) cos(phase.toDouble()).toFloat() else 0f
+                val sinB = if (shouldAnimate) sin((phase * 1.4f + 1.2f).toDouble()).toFloat() else 0f
                 val alphaScale = 0.90f + (breath * 0.20f)
 
                 fun drawFeatheredWash(
@@ -273,15 +274,13 @@ fun CosmicGlowBackground(
                 .background(Color(0xFFE8EEFC))
         ) {
             Canvas(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(radius = 52.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                modifier = Modifier.fillMaxSize()
             ) {
                 val width = size.width
                 val height = size.height
                 val phase = driftPhaseState?.value ?: 0f
-                val sinA = if (isDynamicBackgroundEnabled) sin(phase.toDouble()).toFloat() else 0f
-                val cosA = if (isDynamicBackgroundEnabled) cos(phase.toDouble()).toFloat() else 0f
+                val sinA = if (shouldAnimate) sin(phase.toDouble()).toFloat() else 0f
+                val cosA = if (shouldAnimate) cos(phase.toDouble()).toFloat() else 0f
 
                 val skyCenter = androidx.compose.ui.geometry.Offset(
                     width * (0.10f + sinA * 0.08f),
@@ -912,16 +911,19 @@ fun PrayerTimesTab(
                     isArabic = isArabic
                 )
             } else {
-                val infiniteTransition = rememberInfiniteTransition(label = "gemini_gradient")
-                val animatedProgressState = infiniteTransition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(8500, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart
-                    ),
-                    label = "progress"
-                )
+                val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
+                val animatedProgressState = if (!isLiteMode) {
+                    val infiniteTransition = rememberInfiniteTransition(label = "gemini_gradient")
+                    infiniteTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(8500, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart
+                        ),
+                        label = "progress"
+                    )
+                } else null
 
                 val geminiColors = remember {
                     listOf(
@@ -945,8 +947,8 @@ fun PrayerTimesTab(
                             .fillMaxWidth()
                             .heightIn(min = 178.dp)
                             .drawBehind {
-                                // Pure 120Hz GPU draw pass — 0 recompositions/sec
-                                val progress = animatedProgressState.value
+                                // Pure GPU draw pass — static in Lite Mode for smooth older-device scrolling
+                                val progress = animatedProgressState?.value ?: 0f
                                 val count = geminiColors.size - 1
                                 val offset = (progress * count).toInt()
                                 val fraction = (progress * count) - offset
@@ -2464,19 +2466,26 @@ fun QuranTab(viewModel: SajdahViewModel) {
     // Bookmark values
     val savedSurahBookmark by viewModel.quranLastReadSurah.collectAsStateWithLifecycle()
     val savedPageBookmark by viewModel.quranLastReadPage.collectAsStateWithLifecycle()
+    val lastReadMushafPage by viewModel.lastReadMushafPage.collectAsStateWithLifecycle()
+    val autoAdvanceQuranPage by viewModel.autoAdvanceQuranPage.collectAsStateWithLifecycle()
 
     // View States (saved across configuration changes / rotation)
     var activeSurahNumber by rememberSaveable { mutableStateOf<Int?>(null) }
+    var surahReadingMode by rememberSaveable { mutableStateOf(0) } // 0: آية بآية, 1: صفحة بصفحة
+    var activeMushafPageOpen by rememberSaveable { mutableStateOf(false) }
+    var mushafInitialPage by rememberSaveable { mutableStateOf(1) }
     val activeSurahMetadata = remember(activeSurahNumber) {
         activeSurahNumber?.let { num -> QuranMetadata.ALL_SURAHS.find { it.number == num } }
     }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var userFontSize by rememberSaveable { mutableStateOf(20) }
-    var quranSubTab by rememberSaveable { mutableStateOf(0) } // 0: Reading & Verse-by-Verse, 1: Full Surah Streaming
+    var quranSubTab by rememberSaveable { mutableStateOf(0) } // 0: Reading & Verse-by-Verse / Mushaf Pages, 1: Full Surah Streaming
 
-    // Handle back button when viewing a specific Surah: stop verse audio and return to list
-    androidx.activity.compose.BackHandler(enabled = activeSurahMetadata != null) {
+    // Handle back button when viewing a specific Surah: stop verse/page audio and return to list
+    androidx.activity.compose.BackHandler(enabled = activeSurahMetadata != null && !activeMushafPageOpen) {
+        viewModel.setLimitQuranAudioToCurrentPage(false)
         viewModel.stopQuranAudio()
+        viewModel.stopQuranPageAudio()
         activeSurahNumber = null
     }
 
@@ -2523,18 +2532,39 @@ fun QuranTab(viewModel: SajdahViewModel) {
 
     val catalogListState = rememberLazyListState()
 
-    // 1. SURAH READER VIEW OVERLAY (القراءة - المصحف المعلم بالآية)
+    // 0. MUSHAF PAGE-BY-PAGE READER OVERLAY (بصفحات المصحف الشريف - 604 صفحة مع تلاوة صوتية)
+    if (activeMushafPageOpen) {
+        com.example.ui.components.MushafPageReader(
+            viewModel = viewModel,
+            initialPage = mushafInitialPage,
+            recitersList = recitersList,
+            userFontSize = userFontSize,
+            onFontSizeChange = { userFontSize = it },
+            isDarkMode = isDarkMode,
+            onClose = { activeMushafPageOpen = false }
+        )
+        return
+    }
+
+    // 1. SURAH READER VIEW OVERLAY (القراءة - آية بآية أو صفحة بصفحة)
     val activeSurah = activeSurahMetadata
     if (activeSurah != null) {
-        LaunchedEffect(activeSurah.number, selectedReciterId) {
-            viewModel.fetchSurahDetails(activeSurah.number)
+        LaunchedEffect(activeSurah.number, selectedReciterId, surahReadingMode) {
+            if (surahReadingMode == 0) {
+                viewModel.fetchSurahDetails(activeSurah.number)
+            }
+        }
+
+        LaunchedEffect(surahReadingMode) {
+            viewModel.setLimitQuranAudioToCurrentPage(surahReadingMode == 1)
         }
 
         val listState = rememberLazyListState()
+        val readerNavClearance = com.example.ui.components.LocalBottomNavClearance.current
 
-        // Auto scroll to active playing verse
-        LaunchedEffect(audioPlayingIndex) {
-            if (audioPlayingIndex >= 0 && audioPlayingIndex < currentVerses.size) {
+        // Auto scroll to active playing verse in verse-by-verse mode
+        LaunchedEffect(audioPlayingIndex, surahReadingMode) {
+            if (surahReadingMode == 0 && audioPlayingIndex >= 0 && audioPlayingIndex < currentVerses.size) {
                 listState.animateScrollToItem(audioPlayingIndex)
             }
         }
@@ -2554,7 +2584,9 @@ fun QuranTab(viewModel: SajdahViewModel) {
             ) {
                 IconButton(
                     onClick = {
+                        viewModel.setLimitQuranAudioToCurrentPage(false)
                         viewModel.stopQuranAudio()
+                        viewModel.stopQuranPageAudio()
                         activeSurahNumber = null
                     },
                     modifier = Modifier.testTag("quran_reader_back_button")
@@ -2606,6 +2638,91 @@ fun QuranTab(viewModel: SajdahViewModel) {
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+            // Pinned Reading Mode Switch inside the Surah (آية بآية | صفحة بصفحة)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        viewModel.stopQuranPageAudio()
+                        surahReadingMode = 0
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (surahReadingMode == 0) accentBlue else (if (isDarkMode) Color(0x19FFFFFF) else Color(0x140284C7)),
+                        contentColor = if (surahReadingMode == 0) themeSpec.onAccent else primaryTextColor
+                    ),
+                    border = if (surahReadingMode == 0) null else BorderStroke(1.dp, accentBlue.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("surah_mode_verse_button")
+                ) {
+                    Text(
+                        text = viewModel.trans("آية بآية", "Verse by Verse"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Button(
+                    onClick = {
+                        viewModel.stopQuranAudio()
+                        surahReadingMode = 1
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (surahReadingMode == 1) accentBlue else (if (isDarkMode) Color(0x19FFFFFF) else Color(0x140284C7)),
+                        contentColor = if (surahReadingMode == 1) themeSpec.onAccent else primaryTextColor
+                    ),
+                    border = if (surahReadingMode == 1) null else BorderStroke(1.dp, accentBlue.copy(alpha = 0.3f)),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag("surah_mode_page_button")
+                ) {
+                    Text(
+                        text = viewModel.trans("صفحة بصفحة", "Page by Page"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (surahReadingMode == 1) {
+                val startPage = remember(activeSurah.number) {
+                    QuranMetadata.startPageForSurah(activeSurah.number)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    com.example.ui.components.MushafPageReader(
+                        viewModel = viewModel,
+                        initialPage = startPage,
+                        recitersList = recitersList,
+                        userFontSize = userFontSize,
+                        onFontSizeChange = { userFontSize = it },
+                        isDarkMode = isDarkMode,
+                        embeddedMode = true,
+                        onClose = {
+                            viewModel.stopQuranPageAudio()
+                            activeSurahNumber = null
+                        }
+                    )
+                }
+            } else {
 
             // Quick-return collapsible controls (Surah Prev/Next, Reciter Search & Picker, Tajweed Guide)
             CollapsibleHeaderLayout(
@@ -2993,12 +3110,15 @@ fun QuranTab(viewModel: SajdahViewModel) {
                 }
             )
 
-            // STICKY AUDIO CONTROLLER BAR (Bottom of Reader overlay)
+            }
+
+            // STICKY AUDIO CONTROLLER BAR (Bottom of Verse-by-Verse Reader overlay — clears floating bottom nav bar)
             val activeVerse = currentVerses.getOrNull(audioPlayingIndex)
-            if (activeVerse != null) {
+            if (surahReadingMode == 0 && activeVerse != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(bottom = readerNavClearance)
                         .glacierCard(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), isDarkMode = isDarkMode)
                 ) {
                     Column(
@@ -3341,6 +3461,75 @@ fun QuranTab(viewModel: SajdahViewModel) {
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    // Mushaf Page-by-Page option card (inside "المصحف المعلم بالآية")
+                    if (quranSubTab == 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glacierCard(RoundedCornerShape(20.dp), isDarkMode = isDarkMode)
+                                .clickable {
+                                    viewModel.stopQuranAudio()
+                                    mushafInitialPage = lastReadMushafPage
+                                    activeMushafPageOpen = true
+                                }
+                                .testTag("open_mushaf_pages_card")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(accentBlue.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ChromeReaderMode,
+                                        contentDescription = viewModel.trans("المصحف بالصفحات", "Mushaf Pages"),
+                                        tint = accentBlue,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = viewModel.trans(
+                                            "القراءة والاستماع بصفحات المصحف (٦٠٤ صفحة)",
+                                            "Read & Listen by Mushaf Pages (604)"
+                                        ),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = primaryTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = viewModel.trans(
+                                            "متابعة من صفحة ${com.example.data.model.QuranPageHelper.toArabicIndicDigits(lastReadMushafPage)} • تلاوة تلقائية صفحة بصفحة",
+                                            "Resume page $lastReadMushafPage • Auto-advance page audio"
+                                        ),
+                                        fontSize = 11.sp,
+                                        color = secondaryTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Text(
+                                    text = viewModel.trans("فتح", "Open"),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accentBlue
+                                )
+                            }
+                        }
                     }
 
                     // Last Read Bookmark Card (Only for Verse-by-Verse)
@@ -3839,6 +4028,7 @@ fun SettingsTab(viewModel: SajdahViewModel) {
     val isFlipToSilenceEnabled by viewModel.isFlipToSilenceEnabled.collectAsStateWithLifecycle()
     val widgetTransparency by viewModel.widgetTransparency.collectAsStateWithLifecycle()
     val isDynamicBackgroundEnabled by viewModel.isDynamicBackgroundEnabled.collectAsStateWithLifecycle()
+    val isLiteModeEnabled by viewModel.isLiteModeEnabled.collectAsStateWithLifecycle()
     val isAdhanVibrationEnabled by viewModel.isAdhanVibrationEnabled.collectAsStateWithLifecycle()
     val currentPattern by viewModel.vibrationPattern.collectAsStateWithLifecycle()
     val threshold by viewModel.countdownThreshold.collectAsStateWithLifecycle()
@@ -3951,10 +4141,33 @@ fun SettingsTab(viewModel: SajdahViewModel) {
                     subtitleColor = subtitleColor
                 ) {
                     Switch(
-                        checked = isDynamicBackgroundEnabled,
+                        checked = isDynamicBackgroundEnabled && !isLiteModeEnabled,
+                        enabled = !isLiteModeEnabled,
                         onCheckedChange = { viewModel.updateDynamicBackgroundEnabled(it) },
                         colors = switchColors,
                         modifier = Modifier.testTag("dynamic_background_toggle")
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = dividerColor)
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Lite Performance Mode toggle for older / low-RAM devices
+                SettingsActionRow(
+                    title = viewModel.trans("الوضع الخفيف للأجهزة القديمة", "Lite Performance Mode"),
+                    subtitle = viewModel.trans(
+                        "يوقف المؤثرات والظلال الثقيلة والحركة المستمرة لأداء سلس وسريع",
+                        "Disables heavy shadows, shaders & continuous animations for smooth performance"
+                    ),
+                    textColor = textColor,
+                    subtitleColor = subtitleColor
+                ) {
+                    Switch(
+                        checked = isLiteModeEnabled,
+                        onCheckedChange = { viewModel.updateLiteModeEnabled(it) },
+                        colors = switchColors,
+                        modifier = Modifier.testTag("lite_mode_toggle")
                     )
                 }
 

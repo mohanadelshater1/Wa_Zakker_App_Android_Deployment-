@@ -394,6 +394,7 @@ fun SolarCycleIndicator(
     modifier: Modifier = Modifier
 ) {
     val themeSpec = LocalAppThemeSpec.current
+    val isLiteMode = com.example.ui.theme.LocalPerformanceMode.current
 
     // Lightweight 30-second real-time ticker so the emblem transitions smoothly with the clock
     var currentTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -408,35 +409,43 @@ fun SolarCycleIndicator(
         calculateSolarCycleState(currentTimeMillis, prayerTimes)
     }
 
-    // Calm, silky 120Hz ambient motion — kept as State<Float> and read strictly inside Canvas for 0 recompositions/sec
-    val infiniteTransition = rememberInfiniteTransition(label = "solar_iconic_ambient")
-    val haloBreathState = infiniteTransition.animateFloat(
-        initialValue = 0.93f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_breath"
-    )
-    val rayRotationState = infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 36000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ray_rotation"
-    )
-    val sparklePulseState = infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "sparkle_pulse"
-    )
+    // Calm, silky ambient motion — disabled in Lite Mode to save GPU/CPU on older phones
+    val haloBreathState = if (!isLiteMode) {
+        val infiniteTransition = rememberInfiniteTransition(label = "solar_iconic_ambient")
+        infiniteTransition.animateFloat(
+            initialValue = 0.93f,
+            targetValue = 1.07f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "halo_breath"
+        )
+    } else null
+    val rayRotationState = if (!isLiteMode) {
+        val infiniteTransition = rememberInfiniteTransition(label = "solar_iconic_rays")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 36000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "ray_rotation"
+        )
+    } else null
+    val sparklePulseState = if (!isLiteMode) {
+        val infiniteTransition = rememberInfiniteTransition(label = "solar_iconic_sparkle")
+        infiniteTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "sparkle_pulse"
+        )
+    } else null
 
     val phaseLabel = if (isArabic) state.labelAr else state.labelEn
     val a11yDescription = if (isArabic) {
@@ -460,9 +469,9 @@ fun SolarCycleIndicator(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            val haloBreath = haloBreathState.value
-            val rayRotationDeg = rayRotationState.value
-            val sparklePulse = sparklePulseState.value
+            val haloBreath = haloBreathState?.value ?: 1.0f
+            val rayRotationDeg = rayRotationState?.value ?: 0f
+            val sparklePulse = sparklePulseState?.value ?: 0.85f
             val w = size.width
             val h = size.height
             val minDim = minOf(w, h)

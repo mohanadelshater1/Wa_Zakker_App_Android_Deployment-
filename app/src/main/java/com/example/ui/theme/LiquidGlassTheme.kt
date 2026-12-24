@@ -152,6 +152,13 @@ data class AppThemeSpec(
 
 val LocalAppThemeSpec = staticCompositionLocalOf { AppThemeSpec() }
 
+/**
+ * When true (Lite / Performance Mode), heavy continuous animations, offscreen
+ * shadows, and multi-pass card shaders are disabled for smooth 60fps rendering
+ * on older or memory-constrained devices.
+ */
+val LocalPerformanceMode = staticCompositionLocalOf { false }
+
 @Composable
 fun rememberAnimatedAppThemeSpec(
     themeStyle: AppThemeStyle,
@@ -221,23 +228,17 @@ fun Modifier.liquidGlassSurface(
     elevated: Boolean = false
 ): Modifier {
     val themeSpec = LocalAppThemeSpec.current
+    val isLiteMode = LocalPerformanceMode.current
     if (!isDarkMode) {
-        return this
+        val base = this
             .clip(shape)
             .background(Color(0xE6FFFFFF))
             .border(
                 width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0x2B050918),
-                        Color(0x10050918),
-                        Color(0x1F0284C7),
-                        Color(0x0A000000)
-                    )
-                ),
+                color = Color(0x1F0284C7),
                 shape = shape
             )
-            .shadow(elevation = 2.dp, shape = shape, clip = false)
+        return if (isLiteMode) base else base.shadow(elevation = 2.dp, shape = shape, clip = false)
     }
 
     if (!themeSpec.isLiquidGlass) {
@@ -258,10 +259,23 @@ fun Modifier.liquidGlassSurface(
             )
     }
 
-    // Obsidian Smoked Glass (Option 2) inspired by Obsidian Home / Futuristic Glass / Analytic Card
+    // Obsidian Smoked Glass (Option 2)
     val primary = themeSpec.primary
     val secondary = themeSpec.secondary
     val glassCore = themeSpec.glassCore
+
+    // Fast path for older/low-end phones: static translucent obsidian surface & crisp border (zero drawWithContent overdraw)
+    if (isLiteMode) {
+        return this
+            .clip(shape)
+            .background(glassCore.copy(alpha = if (elevated) 0.92f else 0.84f))
+            .border(
+                width = 1.dp,
+                color = primary.copy(alpha = if (elevated) 0.28f else 0.16f),
+                shape = shape
+            )
+    }
+
     val topBloomAlpha = if (elevated) 0.28f else 0.12f
 
     return this
